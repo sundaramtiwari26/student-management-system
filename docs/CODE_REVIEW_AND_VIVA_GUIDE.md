@@ -65,14 +65,14 @@ This guide explains every Python file in the **Student Management System** parag
 
 ---
 
-### D. `app.py` — Streamlit Pure-Python Presentation Layer
+### D. `app.py` — Role-Based Dual-Portal Presentation Layer
 
-- **Paragraph 1 (`read_secret_safe` & `init_service`):**
-  Safely checks `st.secrets` (for Streamlit Community Cloud) and falls back to environment variables (`os.getenv`) and `st.session_state` (for sidebar overrides).
-- **Paragraph 2 (`parse_marks_rows` & `format_marks_rows`):**
-  Lets users enter dynamic subject marks cleanly as `Subject: Score` lines in a single text area and validates every line before constructing `Student`.
-- **Paragraph 3 (6 Modular Render Functions):**
-  Each page has its own function (`render_dashboard`, `render_directory`, `render_enroll_student`, `render_update_student`, `render_courses`, `render_github_db_and_audit`), dispatched from `main()` based on the sidebar `st.radio` selection.
+- **Paragraph 1 (`read_secret_safe`, `init_service`, `render_portal_login`):**
+  Safely checks `st.secrets` and environment variables (`os.getenv`), and presents a two-tab Portal Login screen separating Student login (Roll No + Passcode) from Admin/Faculty login (`admin` + password).
+- **Paragraph 2 (`render_student_portal` — Read-Only Student UI):**
+  Dispatches 4 student-only views (`render_student_overview`, `render_student_report_card`, `render_student_courses`, `render_student_profile_and_standing`) powered by `StudentService.get_student_academic_summary()`. Students can inspect only their own attendance vs. the 75% rule, CGPA, subject-wise marks & letter grades, semester courses, and anonymized department rank—with zero edit/delete controls or access to other students' records.
+- **Paragraph 3 (`render_admin_portal` — Management UI):**
+  Dispatches 6 admin views (`render_dashboard`, `render_directory`, `render_enroll_student`, `render_update_student`, `render_courses`, `render_github_db_and_audit`) plus the `⚙️ GitHub DB Connection` sidebar panel.
 - **Line Highlight (`st.set_page_config`):**
   Called first inside `main()` to configure wide layout and page title, adhering to Streamlit's execution lifecycle.
 
@@ -84,11 +84,13 @@ This guide explains every Python file in the **Student Management System** parag
    **A:** We store structured records as JSON files (`students.json`, `courses.json`, `audit_log.json`) in the `data/` directory of a GitHub repository and read/update them using GitHub's REST v3 Contents API (`GET` and `PUT`). Every write becomes a versioned Git commit.
 2. **Q: How do you prevent two users from overwriting each other's edits on GitHub?**
    **A:** GitHub's Contents API uses **optimistic concurrency control** via the file's Git blob `sha`. Before committing an update (`PUT`), `src/github_db.py` sends the latest `sha`; if the remote file changed in between, GitHub rejects the stale write instead of overwriting data.
-3. **Q: Why did you separate `models.py`, `github_db.py`, `student_service.py`, and `app.py`?**
-   **A:** It follows a clean layered architecture (Presentation → Service → Domain Models → Persistence). This keeps validation and business rules independent of Streamlit and makes automated `pytest` unit testing possible without running a browser.
-4. **Q: What happens if there is no internet or GitHub token during our college demo?**
+3. **Q: How are the Student Panel and Admin Panel separated?**
+   **A:** Authentication sets `st.session_state["auth_role"]` (`"student"` or `"admin"`). `main()` routes `"student"` sessions strictly to `render_student_portal()` (4 read-only personal views) and `"admin"` sessions to `render_admin_portal()` (6 full CRUD & DB management views). `get_student_academic_summary()` also computes department rank and averages anonymously without returning any classmate PII.
+4. **Q: How does the Python app run directly on GitHub Pages without a backend server?**
+   **A:** `index.html` uses `@stlite/browser` (Pyodide WebAssembly) to run `app.py` and `src/*.py` directly inside the user's browser, with `.nojekyll` ensuring GitHub Pages serves `src/__init__.py` and `pyodide-http` patching `requests` for browser-to-GitHub REST API calls.
+5. **Q: What happens if there is no internet or GitHub token during our college demo?**
    **A:** `GitHubJSONDatabase` automatically runs in **Local JSON DB Mode**, reading and writing the exact same JSON schema in the local `data/` directory so the app works reliably offline.
-5. **Q: How is GPA and letter grade calculated?**
-   **A:** `calculate_academic_metrics()` averages all subject marks (`0–100`), computes 10-point GPA as `min(10.0, percentage / 9.5)`, and assigns grades from `O` (`>=90%`) down to `F` (`<40%`).
-6. **Q: How did you test the project?**
-   **A:** Using `pytest` (`tests/test_student_system.py`), covering validation rules, GPA math, full CRUD lifecycle, search/KPIs/CSV export, mocked GitHub REST API calls (`GET`/`PUT` + error handling), and Streamlit's headless `AppTest` across all 6 UI pages (9/9 tests passing).
+6. **Q: How is GPA and letter grade calculated?**
+   **A:** `calculate_academic_metrics()` averages all subject marks (`0–100`), computes 10-point GPA as `min(10.0, percentage / 9.5)`, and assigns grades via `calculate_subject_grade()` from `O` (`>=90%`) down to `F` (`<40%`).
+7. **Q: How did you test the project?**
+   **A:** Using `pytest` (`tests/test_student_system.py`), covering validation rules, GPA math, full CRUD lifecycle, search/KPIs/CSV export, mocked GitHub REST API calls (`GET`/`PUT` + error handling), Student/Admin auth & privacy-safe summaries, and Streamlit's headless `AppTest` across the Login, 4 Student views, and 6 Admin views (11/11 tests passing).

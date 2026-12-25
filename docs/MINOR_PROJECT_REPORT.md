@@ -322,24 +322,24 @@ The complete, thoroughly commented source code resides in the GitHub repository:
 
 ## 14. OUTPUT SCREENSHOTS
 
-The application was launched via `streamlit run app.py` and verified live:
+The application is live on GitHub Pages (`https://sundaramtiwari26.github.io/student-management-system/`) and runnable locally via `streamlit run app.py`:
 
-1. **📊 Dashboard & Analytics (`http://localhost:8501`):**
-   - Displays 4 KPI cards: **Total Students (`8`)**, **Active Enrollment (`6`)**, **Average GPA (`8.70`)**, and **Average Attendance (`85.1%`)**.
-   - Renders 3 interactive bar charts (*Students by Department*, *Average GPA by Department*, *Grade Distribution*).
-   - Displays the **⚠️ Attendance Shortage (< 75%)** warning table highlighting `IT2024003` (Rohan Patel — `71.0%`) and `ME2024006` (Sneha Joshi — `68.5%`).
-2. **📋 Student Directory:**
-   - Displays searchable & filterable student table (`Showing 8 of 8 student records`), CSV download button (`students_export.csv`), and **🪪 Student Profile & Subject Report Card** breakdown.
-3. **➕ Enroll Student:**
-   - Validated form capturing Roll No, Name, Email, Phone, Department, Semester, Status, Attendance slider, DOB, Address, and multi-line Subject Marks.
-4. **✏️ Update / Marks & Attendance:**
-   - Tabbed interface for editing student profile/marks and two-step Roll No confirmation before permanent deletion.
-5. **📚 Courses Catalog:**
-   - Displays department curriculum (`CS501`, `CS502`, `CS503`, `IT301`, `AI501`, `EC701`, `ME601`) and allows adding new courses.
-6. **🗄️ GitHub DB & Audit Log:**
-   - Shows active backend mode, `Test GitHub API Connection` diagnostics, `data/audit_log.json` table, recent GitHub commits, and Raw JSON Table Inspector.
+### 14.1 Portal Login Screen
+- Role-based two-tab gateway separating **🎓 Student Portal** (Roll Number + Passcode + Quick Demo Preview) from **🛡️ Admin / Faculty Panel** (Username + Password).
 
-*(Note: When submitting your printed/PDF report, insert captured screenshots from running `streamlit run app.py` locally or on Streamlit Community Cloud into this section.)*
+### 14.2 Student Portal Views (Read-Only Personal UI)
+1. **🏠 My Academic Overview:** Personal CGPA, overall percentage & letter grade, attendance progress bar vs. 75% minimum exam rule, subject-wise marks bar chart, and strongest/lowest subject highlights.
+2. **📝 Subject Marks & Report Card:** Subject-by-subject scores, per-subject letter grade (`O`–`F`), pass/distinction status, grading scale reference, and personal CSV report card download.
+3. **📚 My Semester Courses:** Filtered curriculum courses for the student's own department and semester plus credit load.
+4. **🪪 My Profile & Standing:** Read-only profile card and anonymized department rank vs. department average CGPA.
+
+### 14.3 Admin / Faculty Panel Views (Management UI)
+1. **📊 Dashboard & Analytics:** KPIs (**Total Students: `8`**, **Active Enrollment: `6`**, **Average GPA: `8.70`**, **Average Attendance: `85.1%`**), 3 department/grade charts, and **⚠️ Attendance Shortage (< 75%)** warning table (`IT2024003` Rohan Patel — `71.0%`, `ME2024006` Sneha Joshi — `68.5%`).
+2. **📋 Student Directory:** Searchable & filterable student table, CSV export, and full profile inspector.
+3. **➕ Enroll Student** & **✏️ Update / Marks & Attendance:** Validated enrollment/editing forms (including Student Portal passcode management) and two-step Roll No deletion confirmation.
+4. **📚 Courses Catalog** & **🗄️ GitHub DB & Audit Log:** Course management, GitHub REST API connection tester, audit trail, Git commit history, and raw JSON inspector.
+
+*(Note: When submitting your printed/PDF report, insert captured screenshots from the live GitHub Pages app or `streamlit run app.py` into this section.)*
 
 ---
 
@@ -356,35 +356,39 @@ The application was launched via `streamlit run app.py` and verified live:
 | `TC-06` | `test_courses_catalog_add_and_duplicate_check` | Adding course & rejecting duplicate course code | Saved uppercase code; duplicate rejected | **PASSED** |
 | `TC-07` | `test_github_cloud_db_read_and_write_via_mocked_api` | Mocked GitHub API `GET`/`PUT`, Base64 decode/encode, SHA header, local mirror | Read & committed with blob `sha` | **PASSED** |
 | `TC-08` | `test_github_cloud_db_handles_http_error` | HTTP `401 Unauthorized` response from GitHub API | Raises `GitHubDatabaseError` | **PASSED** |
-| `TC-09` | `test_streamlit_all_pages_render_without_exceptions` | Headless `AppTest` rendering across all 6 Streamlit navigation views | Zero Python exceptions on all pages | **PASSED** |
+| `TC-09` | `test_student_and_admin_authentication` | Student Roll No + Passcode & Admin credential authentication | Valid logins pass; invalid fail | **PASSED** |
+| `TC-10` | `test_student_academic_summary_and_report_card` | Student-only summary, dept rank, semester courses, privacy-safe CSV | Accurate summary; zero peer leakage | **PASSED** |
+| `TC-11` | `test_streamlit_login_student_and_admin_portals_without_exceptions` | Headless `AppTest` across Login, 4 Student views, and 6 Admin views | Zero Python exceptions on all 11 screens | **PASSED** |
 
 ### 15.2 Automated `pytest` Execution Output
 ```text
 ============================= test session starts ==============================
 platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /opt/pyenv/versions/3.12.16/bin/python3
 rootdir: /home/antigravity/sundaramtiwari26/student-management-system
-collecting ... collected 9 items
+collecting ... collected 11 items
 
-tests/test_student_system.py::test_calculate_academic_metrics_grades PASSED [ 11%]
-tests/test_student_system.py::test_calculate_academic_metrics_empty_and_invalid PASSED [ 22%]
-tests/test_student_system.py::test_student_validation_rejects_bad_email_phone_semester PASSED [ 33%]
-tests/test_student_system.py::test_add_get_update_delete_student_lifecycle PASSED [ 44%]
-tests/test_student_system.py::test_search_dashboard_and_csv_export PASSED [ 55%]
-tests/test_student_system.py::test_courses_catalog_add_and_duplicate_check PASSED [ 66%]
-tests/test_student_system.py::test_github_cloud_db_read_and_write_via_mocked_api PASSED [ 77%]
-tests/test_student_system.py::test_github_cloud_db_handles_http_error PASSED [ 88%]
-tests/test_student_system.py::test_streamlit_all_pages_render_without_exceptions PASSED [100%]
+tests/test_student_system.py::test_calculate_academic_metrics_grades PASSED [  9%]
+tests/test_student_system.py::test_calculate_academic_metrics_empty_and_invalid PASSED [ 18%]
+tests/test_student_system.py::test_student_validation_rejects_bad_email_phone_semester PASSED [ 27%]
+tests/test_student_system.py::test_add_get_update_delete_student_lifecycle PASSED [ 36%]
+tests/test_student_system.py::test_search_dashboard_and_csv_export PASSED [ 45%]
+tests/test_student_system.py::test_courses_catalog_add_and_duplicate_check PASSED [ 54%]
+tests/test_student_system.py::test_github_cloud_db_read_and_write_via_mocked_api PASSED [ 63%]
+tests/test_student_system.py::test_github_cloud_db_handles_http_error PASSED [ 72%]
+tests/test_student_system.py::test_student_and_admin_authentication PASSED [ 81%]
+tests/test_student_system.py::test_student_academic_summary_and_report_card PASSED [ 90%]
+tests/test_student_system.py::test_streamlit_login_student_and_admin_portals_without_exceptions PASSED [100%]
 
-============================== 9 passed in 3.12s ===============================
+============================== 11 passed in 4.64s ===============================
 ```
 
 ---
 
 ## 16. CONCLUSION
 
-The **Student Management System** successfully demonstrates how a complete, production-structured academic management application can be built using **only Python** and **GitHub** for both cloud database persistence and deployment hosting. By combining strict `@dataclass` validation, automatic GPA/grade computation, attendance eligibility monitoring, an auditable GitHub REST API JSON database, and a 6-page Streamlit interface backed by 9 passing automated tests, the project meets all functional and academic requirements of a college Minor Project.
+The **Student Management System** successfully demonstrates how a complete, role-separated academic management application can be built using **only Python** and **GitHub** for both cloud database persistence and live web hosting (GitHub Pages via Stlite WebAssembly). By separating a read-only **Student Portal** (for viewing attendance, CGPA, subject-wise marks, courses, and standing) from a full-control **Admin / Faculty Panel**, backed by strict `@dataclass` validation and 11 passing automated tests, the project meets all functional and academic requirements of a college Minor Project.
 
 ### Future Scope
-- Role-based faculty vs. student read-only login using GitHub OAuth or Streamlit authentication.
+- Password hashing (PBKDF2/SHA-256) and student self-service passcode reset.
 - Automated PDF transcript/marksheet generation using pure-Python libraries (`reportlab` or `fpdf2`).
 - Bulk CSV/Excel student import for rapid semester onboarding.

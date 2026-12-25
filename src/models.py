@@ -91,22 +91,31 @@ def calculate_academic_metrics(marks: Dict[str, float]) -> tuple[float, float, s
     gpa = round(min(10.0, avg_percentage / 9.5), 2)
 
     # Determine the university letter grade based on percentage thresholds.
-    if avg_percentage >= 90:
-        grade = "O"    # Outstanding
-    elif avg_percentage >= 80:
-        grade = "A+"   # Excellent
-    elif avg_percentage >= 70:
-        grade = "A"    # Very Good
-    elif avg_percentage >= 60:
-        grade = "B+"   # Good
-    elif avg_percentage >= 50:
-        grade = "B"    # Above Average
-    elif avg_percentage >= 40:
-        grade = "C"    # Pass / Average
-    else:
-        grade = "F"    # Fail
+    grade = calculate_subject_grade(avg_percentage)
 
     return avg_percentage, gpa, grade
+
+
+def calculate_subject_grade(score: float) -> str:
+    """
+    Map a single percentage/subject score (0–100) to its university letter grade.
+
+    This helper is shared by overall GPA grading and the Student Portal's
+    subject-by-subject report card view.
+    """
+    if score >= 90:
+        return "O"    # Outstanding
+    if score >= 80:
+        return "A+"   # Excellent
+    if score >= 70:
+        return "A"    # Very Good
+    if score >= 60:
+        return "B+"   # Good
+    if score >= 50:
+        return "B"    # Above Average
+    if score >= 40:
+        return "C"    # Pass / Average
+    return "F"        # Fail
 
 
 @dataclass
@@ -144,6 +153,8 @@ class Student:
     dob: str = ""
     # Optional residential city/address note.
     address: str = ""
+    # Student portal login passcode (default "1234" for seeded demo records).
+    passcode: str = "1234"
     # Automatically derived academic performance fields.
     percentage: float = 0.0
     gpa: float = 0.0
@@ -162,6 +173,7 @@ class Student:
         self.email = self.email.strip().lower()
         self.phone = self.phone.strip()
         self.department = self.department.strip()
+        self.passcode = str(self.passcode).strip() or "1234"
 
         # Run strict field-level validation checks.
         self.validate()
@@ -196,6 +208,9 @@ class Student:
 
         if self.status not in VALID_STATUSES:
             raise ValueError(f"Status must be one of: {', '.join(VALID_STATUSES)}.")
+
+        if len(self.passcode) < 4:
+            raise ValueError("Student Portal passcode must be at least 4 characters long.")
 
     def recalculate_performance(self) -> None:
         """
@@ -235,6 +250,7 @@ class Student:
             status=data.get("status", "Active"),
             dob=data.get("dob", ""),
             address=data.get("address", ""),
+            passcode=str(data.get("passcode", "1234")),
             created_at=data.get("created_at", utc_now_iso()),
             updated_at=data.get("updated_at", utc_now_iso()),
         )

@@ -25,7 +25,7 @@ from typing import Any, Dict, List, Optional
 
 # Import domain models and the GitHub JSON database engine.
 from src.github_db import GitHubJSONDatabase
-from src.models import AuditEntry, Course, Student, utc_now_iso
+from src.models import AuditEntry, Course, Student, calculate_subject_grade, utc_now_iso
 
 
 class StudentService:
@@ -428,3 +428,157 @@ class StudentService:
             trimmed,
             commit_message=f"chore(audit): {action} {roll_no}",
         )
+
+    # ------------------------------------------------------------------
+    # Portal Authentication & Read-Only Student Academic Summary
+    # ------------------------------------------------------------------
+
+    def authenticate_student(self, roll_no: str, passcode: str) -> Optional[Student]:
+        """
+        Verify a student's Roll Number and Portal Passcode for Student Panel login.
+
+        Returns the matched `Student` object if credentials match, or `None`.
+        """
+        student = self.get_student(roll_no)
+        if student is None:
+            return None
+        if student.passcode == passcode.strip():
+            return student
+        return None
+
+    @staticmethod
+    def authenticate_admin(
+        username: str,
+        password: str,
+        expected_username: str = "admin",
+        expected_password: str = "admin123",
+    ) -> bool:
+        """
+        Verify Administrator/Faculty portal credentials.
+        """
+        return (
+            username.strip().lower() == expected_username.strip().lower()
+            and password == expected_password
+        )
+
+    def get_student_academic_summary(self, roll_no: str) -> Dict[str, Any]:
+        """
+        Build a privacy-preserving, read-only academic summary for one student.
+
+        Paragraph Explanation:
+        When a student logs into the Student Panel, they must only inspect their
+        own attendance, CGPA/GPA, subject-wise marks, enrolled semester courses,
+        and anonymized department standing (without leaking any classmate's
+        personal details). This method computes subject grades, strongest/weakest
+        subjects, attendance buffer/deficit against the 75% exam rule, and the
+        student's rank within their department.
+
+        Raises:
+            KeyError: If `roll_no` does not exist.
+        """
+        student = self.get_student(roll_no)
+        if student is None:
+            raise KeyError(f"Student '{roll_no}' not found.")
+
+        # Build subject-by-subject breakdown with letter grades and status remarks.
+        subject_rows: List[Dict[str, Any]] = []
+        for subject, score in student.marks.items():
+            sub_grade = calculate_subject_grade(score)
+            if score >= 85:
+                remark = "Distinction"
+            elif score >= 40:
+                remark = "Pass"
+            else:
+                remark = "Needs Improvement"
+            subject_rows.append(
+                {
+                    "Subject": subject,
+                    "Marks (/100)": round(score, 2),
+                    "Grade": sub_grade,
+                    "Status": "Pass" if score >= 40 else "Fail",
+                    "Remark": remark,
+                }
+            )
+
+        best_subject = (
+            max(student.marks.items(), key=lambda item: item[1])
+            if student.marks
+            else None
+        )
+        lowest_subject = (
+            min(student.marks.items(), key=lambda item: item[1])
+            if student.marks
+            else None
+        )
+
+        # Calculate attendance margin relative to the 75% university minimum.
+        attendance_delta = round(student.attendance - 75.0, 2)
+
+        # Compute anonymized standing among peers in the same department.
+        dept_peers = [
+            s for s in self.list_students() if s.department == student.department
+        ]
+        dept_peers_sorted = sorted(
+            dept_peers, key=lambda s: (s.gpa, s.percentage), reverse=True
+        )
+        dept_rank = next(
+            (idx + 1 for idx, s in enumerate(dept_peers_sorted) if s.roll_no == student.roll_no),
+            1,
+        )
+        graded_peers = [s.gpa for s in dept_peers if s.marks]
+        dept_avg_gpa = (
+            round(sum(graded_peers) / len(graded_peers), 2) if graded_peers else 0.0
+        )
+
+        # Filter courses matching the student's department and current semester.
+        all_dept_courses = [
+            c for c in self.list_courses() if c.department == student.department
+        ]
+        semester_courses = [
+            c for c in all_dept_courses if c.semester == student.semester
+        ]
+        total_semester_credits = sum(c.credits for c in semester_courses)
+
+        return {
+            "student": student,
+            "subject_rows": subject_rows,
+            "best_subject": best_subject,
+            "lowest_subject": lowest_subject,
+            "attendance_delta": attendance_delta,
+            "dept_rank": dept_rank,
+            "dept_total_students": len(dept_peers),
+            "dept_avg_gpa": dept_avg_gpa,
+            "semester_courses": semester_courses,
+            "all_dept_courses": all_dept_courses,
+            "total_semester_credits": total_semester_credits,
+        }
+
+    @staticmethod
+    def export_student_report_card_csv(student: Student) -> str:
+        """
+        Export a single student's personal subject-wise report card as CSV text.
+        """
+        buffer = io.StringIO()
+        writer = csv.writer(buffer)
+        writer.writerow(["Roll No", student.roll_no])
+        writer.writerow(["Name", student.name])
+        writer.writerow(["Department", student.department])
+        writer.writerow(["Semester", student.semester])
+        writer.writerow(["Attendance (%)", student.attendance])
+        writer.writerow(["Exam Eligible (>=75%)", "Yes" if student.is_exam_eligible() else "No"])
+        writer.writerow(["Overall Percentage (%)", student.percentage])
+        writer.writerow(["CGPA (10.0)", student.gpa])
+        writer.writerow(["Overall Grade", student.grade])
+        writer.writerow([])
+        writer.writerow(["Subject", "Marks (/100)", "Grade", "Result"])
+        for subject, score in student.marks.items():
+            writer.writerow(
+                [
+                    subject,
+                    round(score, 2),
+                    calculate_subject_grade(score),
+                    "Pass" if score >= 40 else "Fail",
+                ]
+            )
+        return buffer.getvalue()
+

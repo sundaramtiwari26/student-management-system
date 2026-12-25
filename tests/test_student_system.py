@@ -285,23 +285,98 @@ def test_github_cloud_db_handles_http_error(tmp_path: Path) -> None:
 
 
 # ---------------------------------------------------------------------------
-# 5. Streamlit UI Integration Tests (All 6 Views)
+# 5. Role Authentication & Student Portal Summary Tests
 # ---------------------------------------------------------------------------
 
 
-def test_streamlit_all_pages_render_without_exceptions() -> None:
+def test_student_and_admin_authentication(temp_service: StudentService) -> None:
+    """Verify Student Roll No + Passcode auth and Admin credential auth."""
+    temp_service.add_student(make_sample_student("CS2025011", "Kiran Rao"))
+
+    assert temp_service.authenticate_student("cs2025011", "1234") is not None
+    assert temp_service.authenticate_student("CS2025011", "wrong") is None
+    assert temp_service.authenticate_student("UNKNOWN", "1234") is None
+
+    assert temp_service.authenticate_admin("admin", "admin123") is True
+    assert temp_service.authenticate_admin("admin", "badpass") is False
+
+
+def test_student_academic_summary_and_report_card(temp_service: StudentService) -> None:
+    """Verify Student Portal summary metrics, dept rank, semester courses, and CSV."""
+    s1 = make_sample_student("CS001", "Topper", attendance=92.0, marks={"Python": 95.0, "DBMS": 91.0})
+    s2 = make_sample_student("CS002", "Peer", attendance=70.0, marks={"Python": 65.0, "DBMS": 75.0})
+    temp_service.add_student(s1)
+    temp_service.add_student(s2)
+    temp_service.add_course(
+        Course(
+            course_code="CS501",
+            course_name="DBMS",
+            department="Computer Science & Engineering (CSE)",
+            semester=5,
+            credits=4,
+        )
+    )
+
+    summary = temp_service.get_student_academic_summary("CS001")
+    assert summary["dept_rank"] == 1
+    assert summary["dept_total_students"] == 2
+    assert summary["attendance_delta"] == 17.0
+    assert summary["best_subject"] == ("Python", 95.0)
+    assert summary["lowest_subject"] == ("DBMS", 91.0)
+    assert summary["total_semester_credits"] == 4
+    assert len(summary["subject_rows"]) == 2
+    assert summary["subject_rows"][0]["Grade"] == "O"
+
+    # Verify personal CSV contains own marks and never mentions peer name
+    personal_csv = temp_service.export_student_report_card_csv(s1)
+    assert "Topper" in personal_csv
+    assert "Python,95.0,O,Pass" in personal_csv
+    assert "Peer" not in personal_csv
+
+
+# ---------------------------------------------------------------------------
+# 6. Streamlit UI Integration Tests (Login + Student Portal + Admin Panel)
+# ---------------------------------------------------------------------------
+
+
+def test_streamlit_login_student_and_admin_portals_without_exceptions() -> None:
     """
-    Use Streamlit's headless `AppTest` runner to render all 6 navigation views
-    and verify zero uncaught Python exceptions across the entire UI.
+    Verify Login screen, all 4 Student Panel views, and all 6 Admin Panel views
+    render cleanly via Streamlit `AppTest` with zero uncaught exceptions.
     """
     from streamlit.testing.v1 import AppTest
 
     app_path = str(Path(__file__).resolve().parent.parent / "app.py")
     at = AppTest.from_file(app_path, default_timeout=15)
+
+    # 1. Portal Login screen
+    at.run()
+    assert not at.exception
+    assert len(at.tabs) == 2
+
+    # 2. Student Panel (4 read-only views)
+    at.session_state["auth_role"] = "student"
+    at.session_state["auth_student_roll"] = "CS2024001"
     at.run()
     assert not at.exception
 
-    pages = [
+    student_pages = [
+        "🏠 My Academic Overview",
+        "📝 Subject Marks & Report Card",
+        "📚 My Semester Courses",
+        "🪪 My Profile & Standing",
+    ]
+    for page_label in student_pages:
+        at.sidebar.radio[0].set_value(page_label).run()
+        assert not at.exception, f"Student page '{page_label}' failed: {at.exception}"
+
+    # 3. Admin Panel (6 management views)
+    at.session_state["auth_role"] = "admin"
+    at.session_state["auth_admin_user"] = "admin"
+    at.run()
+    assert not at.exception
+
+    admin_pages = [
         "📊 Dashboard & Analytics",
         "📋 Student Directory",
         "➕ Enroll Student",
@@ -309,7 +384,8 @@ def test_streamlit_all_pages_render_without_exceptions() -> None:
         "📚 Courses Catalog",
         "🗄️ GitHub DB & Audit Log",
     ]
-    for page_label in pages:
+    for page_label in admin_pages:
         at.sidebar.radio[0].set_value(page_label).run()
-        assert not at.exception, f"Page '{page_label}' raised an exception: {at.exception}"
+        assert not at.exception, f"Admin page '{page_label}' failed: {at.exception}"
+
 
