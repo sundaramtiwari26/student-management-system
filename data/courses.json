@@ -1,0 +1,51 @@
+[
+  {
+    "course_code": "CS501",
+    "course_name": "Data Structures & Algorithms",
+    "department": "Computer Science & Engineering (CSE)",
+    "semester": 5,
+    "credits": 4
+  },
+  {
+    "course_code": "CS502",
+    "course_name": "Operating Systems",
+    "department": "Computer Science & Engineering (CSE)",
+    "semester": 5,
+    "credits": 4
+  },
+  {
+    "course_code": "CS503",
+    "course_name": "Database Management Systems",
+    "department": "Computer Science & Engineering (CSE)",
+    "semester": 5,
+    "credits": 4
+  },
+  {
+    "course_code": "IT301",
+    "course_name": "Python Programming",
+    "department": "Information Technology (IT)",
+    "semester": 3,
+    "credits": 4
+  },
+  {
+    "course_code": "AI501",
+    "course_name": "Machine Learning Foundations",
+    "department": "Artificial Intelligence & Data Science (AI&DS)",
+    "semester": 5,
+    "credits": 4
+  },
+  {
+    "course_code": "EC701",
+    "course_name": "VLSI Design",
+    "department": "Electronics & Communication (ECE)",
+    "semester": 7,
+    "credits": 4
+  },
+  {
+    "course_code": "ME601",
+    "course_name": "Thermodynamics",
+    "department": "Mechanical Engineering (ME)",
+    "semester": 6,
+    "credits": 4
+  }
+]
