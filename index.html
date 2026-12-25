@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Student Management System | Python + GitHub DB</title>
+    <!-- Official Stlite stylesheet running Streamlit 1.69 directly in browser WebAssembly -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.15.0/build/stlite.css"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      import { mount } from "https://cdn.jsdelivr.net/npm/@stlite/browser@1.15.0/build/stlite.js";
+
+      // Mount the pure-Python Streamlit application in Pyodide WebAssembly,
+      // loading all Python modules and seeded JSON database files directly from GitHub Pages.
+      mount(
+        {
+          entrypoint: "app.py",
+          prebuiltPackageNames: ["pandas"],
+          requirements: ["requests", "pyodide-http"],
+          streamlitConfig: {
+            "theme.primaryColor": "#2563EB",
+            "theme.backgroundColor": "#F8FAFC",
+            "theme.secondaryBackgroundColor": "#FFFFFF",
+            "theme.textColor": "#0F172A",
+          },
+          files: {
+            "app.py": { url: "./app.py" },
+            "src/__init__.py": { url: "./src/__init__.py" },
+            "src/models.py": { url: "./src/models.py" },
+            "src/github_db.py": { url: "./src/github_db.py" },
+            "src/student_service.py": { url: "./src/student_service.py" },
+            "data/students.json": { url: "./data/students.json" },
+            "data/courses.json": { url: "./data/courses.json" },
+            "data/audit_log.json": { url: "./data/audit_log.json" },
+          },
+        },
+        document.getElementById("root")
+      );
+    </script>
+  </body>
+</html>

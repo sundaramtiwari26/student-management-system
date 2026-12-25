@@ -35,6 +35,16 @@ from typing import Any, Dict, Optional, Tuple
 # Third-party HTTP client used to call the GitHub REST API.
 import requests
 
+# When running inside a browser via Stlite/Pyodide (GitHub Pages hosting),
+# patch `requests` to route HTTPS calls through the browser's XHR/Fetch API.
+try:
+    import pyodide_http  # type: ignore
+
+    pyodide_http.patch_all()
+except ImportError:
+    # Standard desktop/server CPython execution does not need patching.
+    pass
+
 
 class GitHubDatabaseError(RuntimeError):
     """
